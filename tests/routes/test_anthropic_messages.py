@@ -582,3 +582,25 @@ def test_streaming_upstream_error_relayed_as_status(client: TestClient) -> None:
     )
     assert response.status_code == 429
     assert response.headers.get("retry-after") == "30"
+
+
+def test_oversized_body_is_refused_with_413() -> None:
+    """A body over request_max_body_size is a 413, not a misleading 'must be JSON' 400.
+
+    A coding-agent session grows past the limit; a 400 hides the cause and the
+    harness retries the same oversized request forever.
+    """
+    pipeline = ThreadAnonymizationPipeline(ExactMatchDetector({"Patrick": "PERSON"}))
+    router = build_anthropic_router(pipeline, default_upstream=_DEFAULT)
+    app = Litestar(route_handlers=[router], request_max_body_size=1_000)
+    with TestClient(app=app) as tc:
+        response = tc.post(
+            "/anthropic/v1/messages",
+            headers=_HEADERS,
+            json={
+                "model": "claude-3-5-sonnet",
+                "max_tokens": 8,
+                "messages": [{"role": "user", "content": "x" * 2_000}],
+            },
+        )
+    assert response.status_code == 413

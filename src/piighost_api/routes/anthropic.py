@@ -100,9 +100,15 @@ def build_anthropic_router(
     require_reversible(pipeline)
 
     async def _read_body(request: Request) -> dict:
-        """Parse and validate the request body as a JSON object, raising 400 otherwise."""
+        """Parse and validate the request body as a JSON object, raising 400 otherwise.
+
+        Litestar's own errors, such as 413 for a body over request_max_body_size,
+        pass through so the client learns why it was refused.
+        """
         try:
             body = await request.json()
+        except HTTPException:
+            raise
         except Exception:
             raise HTTPException(status_code=400, detail="Request body must be JSON.")
         if not isinstance(body, dict):

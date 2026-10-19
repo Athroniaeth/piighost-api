@@ -126,6 +126,8 @@ async def _proxy_json(
     headers = forward_headers(request.headers)
     try:
         body = await request.json()
+    except HTTPException:
+        raise
     except Exception:
         raise HTTPException(status_code=400, detail="Request body must be JSON.")
     if not isinstance(body, dict):
@@ -171,6 +173,8 @@ def build_openai_router(
         headers = forward_headers(request.headers)
         try:
             body = await request.json()
+        except HTTPException:
+            raise
         except Exception:
             raise HTTPException(status_code=400, detail="Request body must be JSON.")
         if not isinstance(body, dict):
