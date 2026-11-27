@@ -1413,14 +1413,14 @@ wheels = [
 
 [[package]]
 name = "piighost"
-version = "2.1.0"
+version = "2.2.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/f1/1f/3e5925ac8f697c47d2390402bafb19344a25ee3dd34bd3996a1705ecf942/piighost-2.1.0.tar.gz", hash = "sha256:7ba5eacb6e9167ebff244d48bff5e69d0b54b9621231612977bd5fedae5adb49", size = 133953, upload-time = "2026-10-08T06:20:13.808Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/c1/5c/863ea5721dcd49a7801852e028e2fccc0b5a975ca0e05272f5bf996fe433/piighost-2.2.0.tar.gz", hash = "sha256:4d59e023803a82b950a55e0610eddab98d6cab6e3b5e5e8269563db3e171401c", size = 138108, upload-time = "2026-11-27T14:37:14.178Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/58/8e/92959cccf8b8a1908d420f731cb14d759277a7362008a26a616305e669d0/piighost-2.1.0-py3-none-any.whl", hash = "sha256:a3e6f6ba8c18a154b92b43408050eeff73f7c447f4f4544cdc1f486006c55643", size = 182171, upload-time = "2026-10-08T06:20:12.519Z" },
+    { url = "https://files.pythonhosted.org/packages/db/49/f256e579448f67b24f7f710ab9c32ea38e0dc4018639b411103e04709ec4/piighost-2.2.0-py3-none-any.whl", hash = "sha256:11566bb3caeba08477667694162a672462883c0e4604e243b61f6d28c1d12149", size = 186495, upload-time = "2026-11-27T14:37:12.974Z" },
 ]
 
 [package.optional-dependencies]
