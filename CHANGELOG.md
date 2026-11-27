@@ -1,3 +1,11 @@
+## 2.0.5 (2026-11-27)
+
+### Fix
+
+- **routes**: a correction on an older message answers 409 Conflict, and the correction route is tested on the real pipeline
+- **deps**: lock piighost 2.2.0, so /v1/anonymize/corrected merges an overlapping correction instead of answering 500
+- **routes**: an oversized proxy body is refused with 413, not a misleading 'must be JSON' 400
+
 ## 2.0.4 (2026-10-08)
 
 ### Fix
