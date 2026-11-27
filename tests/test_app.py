@@ -1,5 +1,6 @@
 """Tests for app.py: routes, helpers, lifespan."""
 
+from collections.abc import Generator
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
@@ -352,3 +353,58 @@ def test_openai_proxy_is_mounted(client) -> None:
         json={"model": "m", "messages": [{"role": "user", "content": "hi"}]},
     )
     assert response.status_code == 200
+
+
+# ------------------------------------------------------------------
+# POST /v1/anonymize/corrected, on the real pipeline
+# ------------------------------------------------------------------
+
+
+@pytest.fixture
+def real_client(allow_anonymous: None) -> Generator[TestClient, None, None]:
+    """A client over the real minimal pipeline, an EMAIL regex, no mock."""
+    from piighost_api.app import create_app
+
+    app = create_app(FIXTURES / "minimal.toml")
+    with TestClient(app=app) as tc:
+        yield tc
+
+
+def _username(text: str, value: str) -> dict[str, object]:
+    """The human's USERNAME detection of value in text."""
+    start = text.index(value)
+    return {
+        "text": value,
+        "label": "USERNAME",
+        "start": start,
+        "end": start + len(value),
+        "confidence": 1.0,
+    }
+
+
+def test_a_correction_overlapping_a_detection_is_merged(
+    real_client: TestClient,
+) -> None:
+    """A human span overlapping the regex's answers 201 and hides their union."""
+    text = "Écris à nora@bzh.fr demain"
+    real_client.post("/v1/anonymize", json={"text": text, "thread_id": "t1"})
+    response = real_client.post(
+        "/v1/anonymize/corrected",
+        json={"text": text, "thread_id": "t1", "detections": [_username(text, "nora")]},
+    )
+    assert response.status_code == 201
+    corrected = response.json()["anonymized_text"]
+    assert "nora" not in corrected
+    assert "USERNAME" in corrected
+
+
+def test_correcting_an_older_message_answers_conflict(real_client: TestClient) -> None:
+    """A correction on a message followed by another answers 409, not 500."""
+    first = "Écris à nora@bzh.fr"
+    real_client.post("/v1/anonymize", json={"text": first, "thread_id": "t1"})
+    real_client.post("/v1/anonymize", json={"text": "et merci", "thread_id": "t1"})
+    response = real_client.post(
+        "/v1/anonymize/corrected",
+        json={"text": first, "thread_id": "t1", "detections": []},
+    )
+    assert response.status_code == 409

@@ -26,12 +26,14 @@ from keyshield import ApiKeyService
 from keyshield.hasher.argon2 import Argon2ApiKeyHasher
 from keyshield.repositories.in_memory import InMemoryApiKeyRepository
 from litestar import Litestar, delete, get, post
+from litestar.exceptions import HTTPException
 from litestar.openapi import OpenAPIConfig
 
 from piighost.catalog import pull as pull_catalog
 from piighost.config import PipelineConfig, load_config
 from piighost.config.models.memory import InMemoryConfig
 from piighost.conversation_memory import MessageRole
+from piighost.exceptions import StaleCorrectionError
 from piighost.models import Detection, Entity, Span
 from piighost.pipeline.thread import ThreadAnonymizationPipeline
 
@@ -415,11 +417,17 @@ def create_app(config_path: Path) -> Litestar:
             )
             for d in data.detections
         ]
-        result = await pipeline.anonymize_corrected(
-            data.text,
-            data.thread_id,
-            detections,
-        )
+        try:
+            result = await pipeline.anonymize_corrected(
+                data.text,
+                data.thread_id,
+                detections,
+            )
+        except StaleCorrectionError as exc:
+            # A later message was anonymized after this one: correcting it now
+            # would renumber tokens the client already gave the model. The
+            # client serializes its corrections per thread, or retries.
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
         return AnonymizeCorrectedResponse(anonymized_text=result.text)
 
     @post("/v1/deanonymize")
